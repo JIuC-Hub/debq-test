@@ -505,4 +505,96 @@
             setTimeout(() => {
                 showQuestion(currentQuestionIndex);
                 if (currentQuestionIndex >= questions.length) {
-                    document.getElementB
+                    document.getElementById('calcBtn').disabled = false;
+                    document.getElementById('calcBtn').scrollIntoView({ behavior: 'smooth' });
+                }
+            }, 400);
+        }
+
+        function updateProgress() {
+            const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+            const total = questions.length;
+            const pct = (answered / total) * 100;
+            document.getElementById('progressBar').style.width = pct + '%';
+            document.getElementById('progressCount').textContent = answered + ' / ' + total;
+        }
+
+        function calculateResults() {
+            const answers = [];
+            let allAnswered = true;
+
+            for (let i = 0; i < questions.length; i++) {
+                const selected = document.querySelector(`input[name="q${i}"]:checked`);
+                if (!selected) {
+                    allAnswered = false;
+                    break;
+                }
+                let val = parseInt(selected.value);
+                if (questions[i].reverse) {
+                    val = 6 - val;
+                }
+                answers.push({ scale: questions[i].scale, value: val });
+            }
+
+            if (!allAnswered) {
+                document.getElementById('warning').style.display = 'block';
+                return;
+            }
+            document.getElementById('warning').style.display = 'none';
+
+            const scales = { op: [], emp: [], ekp: [] };
+            answers.forEach(a => scales[a.scale].push(a.value));
+
+            const results = {
+                op: { avg: scales.op.reduce((a,b) => a+b, 0) / scales.op.length, count: scales.op.length },
+                emp: { avg: scales.emp.reduce((a,b) => a+b, 0) / scales.emp.length, count: scales.emp.length },
+                ekp: { avg: scales.ekp.reduce((a,b) => a+b, 0) / scales.ekp.length, count: scales.ekp.length }
+            };
+
+            const norms = { op: 2.4, emp: 1.8, ekp: 2.7 };
+            const thresholds = { op: 3.0, emp: 2.5, ekp: 3.5 };
+
+            const content = document.getElementById('resultsContent');
+            content.innerHTML = '';
+
+            ['op', 'emp', 'ekp'].forEach(key => {
+                const r = results[key];
+                const info = scaleInfo[key];
+                const norm = norms[key];
+                const thresh = thresholds[key];
+                const pct = Math.min((r.avg / 5) * 100, 100);
+
+                let desc = '';
+                if (r.avg < norm) desc = `Ниже среднего. <strong>Результат в пределах нормы.</strong>`;
+                else if (r.avg < thresh) desc = `Слегка выше среднего. <strong>Умеренное проявление.</strong>`;
+                else desc = `Значительно выше нормы. <strong>Выраженное проявление.</strong>`;
+
+                content.innerHTML += `
+                    <div class="result-card ${key}">
+                        <div class="result-header">
+                            <span class="result-name">${info.icon} ${info.name}</span>
+                            <span class="result-score">${r.avg.toFixed(2)}</span>
+                        </div>
+                        <div class="result-bar">
+                            <div class="result-bar-fill" style="width: ${pct}%"></div>
+                        </div>
+                        <div class="result-desc">
+                            Норма: ${norm} | Выше нормы: ≥${thresh} | ${desc}
+                        </div>
+                    </div>
+                `;
+            });
+
+            document.getElementById('results').style.display = 'block';
+            document.getElementById('results').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Запускаем после полной загрузки DOM
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', renderQuestions);
+        } else {
+            renderQuestions();
+        }
+    </script>
+</body>
+</html>
