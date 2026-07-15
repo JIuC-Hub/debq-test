@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEBQ — Голландский опросник пищевого поведения</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #f0f4f8;
+            color: #1a1a2e;
+            line-height: 1.6;
+            padding: 20px;
+            min-height: 100vh;
+        }
+        .container { max-width: 700px; margin: 0 auto; }
+        header {
+            text-align: center;
+            padding: 35px 20px;
+            background: #16213e;
+            color: #fff;
+            border-radius: 16px;
+            margin-bottom: 25px;
+            box-shadow: 0 10px 40px rgba(22,33,62,0.3);
+        }
+        header h1 { font-size: 1.6em; margin-bottom: 8px; }
+        header p { opacity: 0.8; font-size: 0.9em; }
+        .instructions {
+            background: #fff;
+            padding: 22px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+            border-left: 4px solid #0f3460;
+        }
+        .instructions h3 { color: #0f3460; margin-bottom: 8px; font-size: 1em; }
+        .instructions p { font-size: 0.9em; color: #555; }
+        .scale-legend {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 10px;
+        }
+        .scale-item {
+            background: #e8f0fe;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.8em;
+            color: #0f3460;
+            font-weight: 500;
+        }
+
+        .progress-section {
+            background: #fff;
+            border-radius: 12px;
+            padding: 18px 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+        }
+        .progress-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        .progress-label { font-size: 0.85em; color: #666; font-weight: 500; }
+        .progress-count { font-size: 0.85em; color: #0f3460; font-weight: 600; }
+        .progress-bar-bg {
+            height: 8px;
+            background: #e8e8e8;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .progress-bar-fill {
+            height: 100%;
+            background: #e94560;
+            border-radius: 4px;
+            transition: width 0.4s ease;
+            width: 0%;
+        }
+
+        .section {
+            background: #fff;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.06);
+            opacity: 0;
+            transform: translateY(20px);
+            animation: fadeInUp 0.5s ease forwards;
+        }
+        @keyframes fadeInUp {
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 2px solid #f0f0f0;
+        }
+        .section-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2em;
+        }
+        .section-title { font-size: 1.05em; color: #16213e; font-weight: 600; }
+        .section-subtitle { font-size: 0.8em; color: #888; }
+
+        .question {
+            padding: 16px 0;
+            border-bottom: 1px solid #f5f5f5;
+            transition: all 0.3s ease;
+        }
+        .question:last-child { border-bottom: none; }
+        .question.answered {
+            opacity: 0.5;
+            transform: scale(0.98);
+        }
+        .question.answered .options { pointer-events: none; }
+        .question.hidden {
+            display: none;
+        }
+        .question.active {
+            animation: pulseIn 0.4s ease;
+        }
+        @keyframes pulseIn {
+            from { opacity: 0; transform: translateX(-10px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .question-text {
+            font-size: 0.92em;
+            margin-bottom: 12px;
+            color: #333;
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .q-num {
+            background: #e8f0fe;
+            color: #0f3460;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75em;
+            font-weight: 600;
+            flex-shrink: 0;
+        }
+        .options {
+            display: flex;
+            gap: 8px;
+            padding-left: 36px;
+        }
+        .option {
+            flex: 1;
+            min-width: 0;
+        }
+        .option input { display: none; }
+        .option label {
+            display: block;
+            text-align: center;
+            padding: 10px 4px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 0.8em;
+            transition: all 0.2s;
+            background: #fff;
+            color: #666;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .option label:hover {
+            border-color: #0f3460;
+            color: #0f3460;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(15,52,96,0.1);
+        }
+        .option input:checked + label {
+            background: #0f3460;
+            border-color: #0f3460;
+            color: #fff;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(15,52,96,0.2);
+        }
+        .option .num { font-size: 1.1em; font-weight: 700; display: block; margin-bottom: 2px; }
+        .option .txt { font-size: 0.7em; opacity: 0.9; display: block; }
+
+        .btn-calculate {
+            display: block;
+            width: 100%;
+            padding: 16px;
+            background: #e94560;
+            color: #fff;
+            border: none;
+            border-radius: 12px;
+            font-size: 1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin: 25px 0;
+            box-shadow: 0 6px 20px rgba(233,69,96,0.3);
+        }
+        .btn-calculate:hover {
+            background: #d63a54;
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(233,69,96,0.4);
+        }
+        .btn-calculate:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .results {
+            display: none;
+            background: #fff;
+            border-radius: 16px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1);
+            animation: fadeIn 0.5s ease;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .results h2 {
+            text-align: center;
+            color: #16213e;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        .result-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 18px;
+            margin-bottom: 12px;
+            border-left: 4px solid;
+        }
+        .result-card.op { border-color: #3498db; }
+        .result-card.emp { border-color: #e74c3c; }
+        .result-card.ekp { border-color: #2ecc71; }
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .result-name { font-weight: 600; color: #16213e; font-size: 0.9em; }
+        .result-score {
+            font-size: 1.3em;
+            font-weight: 700;
+        }
+        .result-card.op .result-score { color: #3498db; }
+        .result-card.emp .result-score { color: #e74c3c; }
+        .result-card.ekp .result-score { color: #2ecc71; }
+        .result-bar {
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 6px;
+        }
+        .result-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+        .result-card.op .result-bar-fill { background: #3498db; }
+        .result-card.emp .result-bar-fill { background: #e74c3c; }
+        .result-card.ekp .result-bar-fill { background: #2ecc71; }
+        .result-desc {
+            font-size: 0.8em;
+            color: #666;
+        }
+        .result-desc strong { color: #333; }
+
+        .warning {
+            background: #fff3cd;
+            border: 1px solid #ffc107;
+            color: #856404;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+            display: none;
+            font-size: 0.9em;
+        }
+
+        .next-hint {
+            text-align: center;
+            padding: 10px;
+            color: #999;
+            font-size: 0.85em;
+            animation: bounce 1.5s infinite;
+            display: none;
+        }
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        @media (max-width: 600px) {
+            body { padding: 10px; }
+            .options { padding-left: 0; gap: 4px; }
+            .option label { padding: 8px 2px; font-size: 0.7em; }
+            .option .txt { font-size: 0.65em; }
+            header h1 { font-size: 1.3em; }
+            .section { padding: 16px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>🍽️ Голландский опросник пищевого поведения</h1>
+            <p>Dutch Eating Behavior Questionnaire (DEBQ)</p>
+        </header>
+
+        <div class="instructions">
+            <h3>📋 Инструкция</h3>
+            <p>Отвечайте на вопросы по порядку. Каждый следующий появится после ответа на предыдущий.</p>
+            <div class="scale-legend">
+                <span class="scale-item">1 — Никогда</span>
+                <span class="scale-item">2 — Редко</span>
+                <span class="scale-item">3 — Иногда</span>
+                <span class="scale-item">4 — Часто</span>
+                <span class="scale-item">5 — Очень часто</span>
+            </div>
+        </div>
+
+        <div class="progress-section">
+            <div class="progress-top">
+                <span class="progress-label">Прогресс</span>
+                <span class="progress-count" id="progressCount">0 / 33</span>
+            </div>
+            <div class="progress-bar-bg">
+                <div class="progress-bar-fill" id="progressBar"></div>
+            </div>
+        </div>
+
+        <div class="warning" id="warning">
+            ⚠️ Пожалуйста, ответьте на все вопросы.
+        </div>
+
+        <div id="questions"></div>
+        <div class="next-hint" id="nextHint">⬇️ Следующий вопрос ниже</div>
+
+        <button class="btn-calculate" id="calcBtn" onclick="calculateResults()" disabled>📊 Рассчитать результаты</button>
+
+        <div class="results" id="results">
+            <h2>📈 Ваши результаты</h2>
+            <div id="resultsContent"></div>
+            <div style="margin-top: 16px; padding: 12px; background: #f0f4f8; border-radius: 8px; font-size: 0.8em; color: #666;">
+                <strong>💡 Примечание:</strong> Данный тест является самодиагностическим инструментом. Для профессиональной оценки обратитесь к специалисту.
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const questions = [
+            { text: "Если вы съели слишком много, стараетесь ли вы впоследствии есть меньше, чем вам хотелось бы?", scale: "op" },
+            { text: "Стараетесь ли вы избегать продуктов с высоким содержанием жира (мясо, колбасы, орехи и т.д.)?", scale: "op" },
+            { text: "Следите ли вы за содержанием калорий в продуктах, которые вы покупаете?", scale: "op" },
+            { text: "Стараетесь ли вы избегать продуктов с высоким содержанием углеводов (хлеб, картофель, рис, макароны и т.д.)?", scale: "op" },
+            { text: "Стараетесь ли вы есть меньше, чем вам хотелось бы, чтобы не набрать вес?", scale: "op" },
+            { text: "Как часто вы стараетесь не есть между приёмами пищи, следя за своим весом?", scale: "op" },
+            { text: "Стараетесь ли вы избегать ситуаций, в которых вам приходится есть вкусную пищу?", scale: "op" },
+            { text: "Сознательно ли вы выбираете продукты с низким содержанием калорий?", scale: "op" },
+            { text: "Стараетесь ли вы не есть вечером, следя за своим весом?", scale: "op" },
+            { text: "Можете ли вы сопротивляться вкусной пище?", scale: "op", reverse: true },
+            { text: "Возникает ли у вас желание есть, когда вы раздражены?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда вы обеспокоены?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда вам нечего делать?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда вы разочарованы?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда вы грустны?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда вам одиноко?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда вас кто-либо подвёл?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда вы испуганы?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда вы видите, как едят другие?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда вы злы?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда вы несчастны?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда вы встревожены, озабочены или напряжены?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда «всё не так», «всё валится из рук»?", scale: "emp" },
+            { text: "Возникает ли у вас желание есть, когда вы видите или чувствуете запах вкусной пищи?", scale: "ekp" },
+            { text: "Возникает ли у вас желание есть, когда кто-то проходит мимо с едой?", scale: "ekp" },
+            { text: "Возникает ли у вас желание есть, когда вы готовите пищу?", scale: "ekp" },
+            { text: "Возникает ли у вас желание есть, когда вы чувствуете запах готовящейся пищи?", scale: "ekp" },
+            { text: "Возникает ли у вас желание есть, когда вы проходите мимо булочной (кондитерской)?", scale: "ekp" },
+            { text: "Возникает ли у вас желание есть, когда вы видите еду на столе?", scale: "ekp" },
+            { text: "Возникает ли у вас желание есть, когда вам предлагают что-то вкусное?", scale: "ekp" },
+            { text: "Возникает ли у вас желание есть, когда вы проходите мимо кафе или закусочной?", scale: "ekp" },
+            { text: "Едите ли вы больше, чем обычно, когда еда вкусная?", scale: "ekp" },
+            { text: "Если еда хорошо выглядит и хорошо пахнет, едите ли вы больше обычного?", scale: "ekp" }
+        ];
+
+        const scaleInfo = {
+            op: { name: "Ограничительное пищевое поведение", subtitle: "Контроль веса и ограничение питания", color: "#3498db", icon: "🛑" },
+            emp: { name: "Эмоциогенное пищевое поведение", subtitle: "Переедание под влиянием эмоций", color: "#e74c3c", icon: "💔" },
+            ekp: { name: "Экстернальное пищевое поведение", subtitle: "Реакция на внешние стимулы", color: "#2ecc71", icon: "👁️" }
+        };
+
+        let currentQuestionIndex = 0;
+        let sectionDivs = {};
+
+        function renderQuestions() {
+            const container = document.getElementById('questions');
+            let currentScale = '';
+
+            questions.forEach((q, i) => {
+                if (q.scale !== currentScale) {
+                    currentScale = q.scale;
+                    const section = document.createElement('div');
+                    section.className = 'section';
+                    section.id = 'section-' + currentScale;
+                    section.style.display = 'none';
+                    const info = scaleInfo[currentScale];
+                    section.innerHTML = `
+                        <div class="section-header">
+                            <div class="section-icon" style="background: ${info.color}15; color: ${info.color};">${info.icon}</div>
+                            <div>
+                                <div class="section-title">${info.name}</div>
+                                <div class="section-subtitle">${info.subtitle}</div>
+                            </div>
+                        </div>
+                    `;
+                    container.appendChild(section);
+                    sectionDivs[currentScale] = section;
+                }
+
+                const qDiv = document.createElement('div');
+                qDiv.className = 'question hidden';
+                qDiv.id = 'q-' + i;
+                qDiv.dataset.index = i;
+                qDiv.innerHTML = `
+                    <div class="question-text">
+                        <span class="q-num">${i + 1}</span>
+                        <span>${q.text}</span>
+                    </div>
+                    <div class="options">
+                        ${[1,2,3,4,5].map(val => `
+                            <div class="option">
+                                <input type="radio" name="q${i}" id="q${i}_${val}" value="${val}" onchange="onAnswer(${i}, ${val})">
+                                <label for="q${i}_${val}">
+                                    <span class="num">${val}</span>
+                                    <span class="txt">${['Никогда','Редко','Иногда','Часто','Очень часто'][val-1]}</span>
+                                </label>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+                sectionDivs[currentScale].appendChild(qDiv);
+            });
+
+            showQuestion(0);
+        }
+
+        function showQuestion(index) {
+            if (index >= questions.length) {
+                document.getElementById('calcBtn').disabled = false;
+                document.getElementById('nextHint').style.display = 'none';
+                return;
+            }
+
+            const q = questions[index];
+            const section = document.getElementById('section-' + q.scale);
+            section.style.display = 'block';
+
+            const qDiv = document.getElementById('q-' + index);
+            qDiv.classList.remove('hidden');
+            qDiv.classList.add('active');
+
+            setTimeout(() => {
+                qDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 100);
+        }
+
+        function onAnswer(index, value) {
+            const qDiv = document.getElementById('q-' + index);
+            qDiv.classList.add('answered');
+            qDiv.classList.remove('active');
+
+            currentQuestionIndex = index + 1;
+            updateProgress();
+
+            const hint = document.getElementById('nextHint');
+            if (currentQuestionIndex < questions.length) {
+                hint.style.display = 'block';
+                hint.textContent = '⬇️ Следующий вопрос...';
+            } else {
+                hint.style.display = 'none';
+            }
+
+            setTimeout(() => {
+                showQuestion(currentQuestionIndex);
+                if (currentQuestionIndex >= questions.length) {
+                    document.getElementB
